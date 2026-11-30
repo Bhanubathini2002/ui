@@ -2883,6 +2883,22 @@ function createAgent(
             `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. Set the query that shows it, then choose it.`
           )
         }
+        const group = instance.get() as {
+          multiple?: boolean
+          deselectable?: boolean
+        }
+        if (
+          action === "setValue" &&
+          entry.component === "toggle" &&
+          held.length > 0 &&
+          chosen.length === 0 &&
+          group.multiple === false &&
+          group.deselectable === false
+        ) {
+          throw new Error(
+            `${entry.label ?? entry.component} (${entry.ref}) keeps one toggle pressed. Choose another instead.`
+          )
+        }
         // Read again once `allow` answers, since an item can turn disabled while the person decides.
         refuseBlocked = () => {
           const disabled = new Set([
@@ -2895,10 +2911,7 @@ function createAgent(
             action === "setValue" &&
             /^(toggle|checkbox)$/.test(entry.component) &&
             Array.isArray(value) &&
-            !(
-              (instance.get() as { multiple?: boolean }).multiple === false &&
-              chosen.length > 0
-            )
+            !(group.multiple === false && chosen.length > 0)
               ? held.filter((item) => !chosen.includes(item))
               : []
           const blocked = [
