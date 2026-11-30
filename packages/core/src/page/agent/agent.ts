@@ -2889,12 +2889,24 @@ function createAgent(
             ...(whileOpen ?? []),
             ...disabledItems(entry, instance),
           ])
-          const blocked = chosen.find((item) => {
-            const el = elementOf?.(item)
-            return (
-              !held.includes(item) &&
-              (disabled.has(item) || (!!el && isDisabledElement(el)))
+          // A person can't release a disabled toggle or checkbox that's on either, except
+          // by pressing another in a toggle group that holds one.
+          const released =
+            action === "setValue" &&
+            /^(toggle|checkbox)$/.test(entry.component) &&
+            Array.isArray(value) &&
+            !(
+              (instance.get() as { multiple?: boolean }).multiple === false &&
+              chosen.length > 0
             )
+              ? held.filter((item) => !chosen.includes(item))
+              : []
+          const blocked = [
+            ...chosen.filter((item) => !held.includes(item)),
+            ...released,
+          ].find((item) => {
+            const el = elementOf?.(item)
+            return disabled.has(item) || (!!el && isDisabledElement(el))
           })
           if (blocked === undefined) {
             return
