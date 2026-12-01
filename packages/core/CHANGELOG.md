@@ -1,5 +1,23 @@
 # @ui-sdk/core
 
+## 0.1.0-beta.24
+
+### Patch Changes
+
+- b2711e7: Keep a closed popup shut to an agent when a person can't open it: every trigger it has is disabled, or it's a disabled tooltip or hover card.
+- 0e2ca5b: Refuse an agent's `setValue` that releases a disabled toggle or checkbox, or empties a toggle group with `deselectable={false}`, which a person can't do. Inside `data-agent-secret`, an agent's answer no longer depends on what a toggle or checkbox group holds: it can't choose a disabled item, on or not, and `setValue` on a group with a disabled item is refused, so it changes items one at a time.
+- 7aefd18: Keep an agent's `setLayout`, `collapse` and `expand` on a resizable from moving a disabled handle, which a person can't drag. The app's own calls still move it.
+- a91eb90: Leave the text of a `data-agent-secret` region out of the names agents read when an element outside it points in with `aria-labelledby`.
+- a14cbce: Fail an agent's `setExpanded` on a Tree or Waterfall that names an item with no children, the way `expand` already does, rather than holding it as expanded.
+- 02a1369: Fail an agent's `setValue` on a component that holds one number, like a single slider, when it's given an object, a flag or a list, rather than passing it on.
+- 78a66e3: Run a toggle's own `onPressedChange` before an agent's `setValue` or `toggle` on its group changes it, so `details.cancel()` stops the agent as it stops a person's press.
+- 0118f40: Refuse an agent's `setOpen` and `insert` on a trigger menu whose field is read-only or disabled, which a person can't type in. An agent's `setValue` and `clear` on an Input, Textarea or Password Input also leave it alone when its element is read-only through `render` or a ref.
+- add5b6a: Keep a looping carousel on its slide when it resizes, and stop a resize with reduced motion from overflowing the stack.
+- 26ef55a: Refuse a carousel page that isn't a whole number, like 2.5, in `setPage` and an agent's `setPage`, rather than taking it as the page.
+- c6d8fea: A Command's search field points `aria-controls` at its list only while the list is in the page.
+- d6535c8: Keep a Token Input's caret where the edit left it when an owner cancels the change and writes the same value back.
+- eb1a0ac: Open a trigger menu from a field inside a shadow root. The text field adapter now reads focus through shadow roots.
+
 ## 0.1.0-beta.23
 
 ### Patch Changes

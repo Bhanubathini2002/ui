@@ -1,5 +1,12 @@
 # @ui-sdk/svelte
 
+## 0.1.0-beta.24
+
+### Patch Changes
+
+- fbf3903: Keep a part read-only each time it turns read-only, like an OTP Input or Number Input whose `readOnly` goes on, off and on again.
+- Updated @ui-sdk/core to 0.1.0-beta.24
+
 ## 0.1.0-beta.23
 
 ### Patch Changes

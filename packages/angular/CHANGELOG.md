@@ -1,5 +1,12 @@
 # @ui-sdk/angular
 
+## 0.1.0-beta.24
+
+### Patch Changes
+
+- b5468c6: An element with two parts keeps one `data-slot` from its first render. A toolbar button, toolbar input or tooltip trigger gives its slot to the other part, so `<button uiMenuTrigger uiToolbarButton>` stays `menu-trigger`, as in React.
+- Updated @ui-sdk/core to 0.1.0-beta.24
+
 ## 0.1.0-beta.23
 
 ### Patch Changes
