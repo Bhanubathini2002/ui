@@ -19,7 +19,7 @@ import {
 } from "solid-js"
 import {
   noContainer,
-  providesContainer,
+  rootContainer,
   renderPopup,
   resolvePopupContainer,
   useControllerEntry,
@@ -75,19 +75,11 @@ const Tooltip = /* @__PURE__ */ rootScope(function Tooltip(
 ) {
   const options = omit(props, "children", "container")
   const tooltip = usePrimitive(tooltipPrimitive, () => options)
-  if (mayHaveProp(props, "controller")) {
-    useControllerEntry(() => props.controller, tooltip)
-  }
-  const hasContainer = providesContainer(props, ContainerContext)
+  useControllerEntry(() => props.controller, tooltip)
+  const container = rootContainer(props, ContainerContext)
   return providePrimitive(tooltip, () => (
     <TooltipContext value={tooltip}>
-      {hasContainer ? (
-        <ContainerContext value={() => props.container}>
-          {props.children}
-        </ContainerContext>
-      ) : (
-        props.children
-      )}
+      <ContainerContext value={container}>{props.children}</ContainerContext>
     </TooltipContext>
   ))
 })

@@ -23,7 +23,7 @@ import {
 import {
   noContainer,
   popupPart,
-  providesContainer,
+  rootContainer,
   resolvePopupContainer,
   useControllerEntry,
   useControllerTarget,
@@ -95,19 +95,11 @@ function createDialogParts(
   ) {
     const options = omit(props, "children", "container")
     const dialog = usePrimitive(primitive, () => options)
-    if (mayHaveProp(props, "controller")) {
-      useControllerEntry(() => props.controller, dialog)
-    }
-    const hasContainer = providesContainer(props, ContainerContext)
+    useControllerEntry(() => props.controller, dialog)
+    const container = rootContainer(props, ContainerContext)
     return providePrimitive(dialog, () => (
       <Context value={dialog}>
-        {hasContainer ? (
-          <ContainerContext value={() => props.container}>
-            {props.children}
-          </ContainerContext>
-        ) : (
-          props.children
-        )}
+        <ContainerContext value={container}>{props.children}</ContainerContext>
       </Context>
     ))
   })

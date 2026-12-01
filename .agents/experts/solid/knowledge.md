@@ -92,6 +92,7 @@ Core holds every behavior; the adapter renders. Read `packages/solid/src/use-pri
 - **Payloads.** Content parts are generic (`DialogContent<Payload>`), so a popup's payload reads without a cast. Nothing ties that type to the controller's.
 - **Context.** Each primitive's parts share one context (`scopeOf`); `providePrimitive` provides the handle. `provided()` renders a provider's children in document order on the server, so a toolbar's tab stop goes to the first item.
 - **`ownedWrite`** marks signals written while children render (a combobox's "has its own content"): Solid 2.0.0 throws `REACTIVE_WRITE_IN_OWNED_SCOPE` without it. It also marks every signal fed by a core subscription (`createTracked`, the menu's `appleSignal`, token input hosts, async options, overlays, controller targets), since a part's unbind fires those listeners inside a disposing computation.
+- **Roots build the same owners on the server and the client.** A root never branches on `isStatic` or `mayHaveProp`: a wrapper spreading `omit()` reads as static on the server and not on the client, so a branch there shifts every hydration key after it. Render the provider, `Show` or effect always, and let the value decide.
 - **Form reset**: form controls render a hidden native input, and core's `associate` (`packages/core/src/foundation/forms/form.ts`) resets them on the form's `reset` event. Shared by every adapter.
 - **Packages.** `@ui-sdk/core` is a peer dependency.
 

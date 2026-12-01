@@ -127,18 +127,13 @@ const Menu = /* @__PURE__ */ rootScope(function Menu(props: MenuProps) {
     menuPrimitive,
     menubar ? () => ({ ...options, menubar: () => menubar.api }) : () => options
   )
-  if (
-    untrack(() => !isStatic(props, "controller") || props.controller != null)
-  ) {
-    useControllerEntry(() => props.controller, menu)
-  }
-  const hasData = mayHaveProp(props, "items")
-  const ownContent = hasData ? createChildFlag() : undefined
+  useControllerEntry(() => props.controller, menu)
+  const [hasContent, setOwnContent] = createChildFlag()
   const hasContainer = mayHaveProp(props, "container", true)
   menuMeta.set(menu, {
     container: hasContainer ? () => props.container : noContainer,
     apple: appleSignal(menu),
-    setOwnContent: ownContent?.[1],
+    setOwnContent,
   })
   const children = () =>
     menubar ? (
@@ -147,10 +142,6 @@ const Menu = /* @__PURE__ */ rootScope(function Menu(props: MenuProps) {
     ) : (
       props.children
     )
-  if (!ownContent) {
-    return providePrimitive(menu, children)
-  }
-  const [hasContent] = ownContent
   return providePrimitive(menu, () => (
     <>
       {children()}

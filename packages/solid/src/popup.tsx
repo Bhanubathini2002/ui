@@ -40,15 +40,16 @@ function resolvePopupContainer(
   )
 }
 
-// A root without a container still provides one under a root of its kind that
-// names one, so its content does not pick that one up.
-function providesContainer(
+// A root without a container still provides one under a root of its kind
+// that names one, so its content does not pick that one up.
+function rootContainer(
   props: { container?: PopupContainer },
   context: Context<() => PopupContainer>
 ) {
-  return (
-    mayHaveProp(props, "container", true) || useContext(context) !== noContainer
-  )
+  const outer = useContext(context)
+  return mayHaveProp(props, "container", true) || outer !== noContainer
+    ? () => props.container
+    : outer
 }
 
 // Renders a popup in place, in the top layer, or into its container. Without
@@ -133,7 +134,7 @@ export {
   noContainer,
   type PopupContainer,
   popupPart,
-  providesContainer,
+  rootContainer,
   renderPopup,
   resolvePopupContainer,
   sheetViewport,
