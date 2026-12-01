@@ -18,12 +18,17 @@ async function run(
   pressed: string[],
   action: string,
   value: unknown,
-  heard: [string, boolean][] = []
+  heard: [string, boolean][] = [],
+  multiple = true
 ) {
   root = createRoot(document.body.appendChild(document.createElement("div")))
   await React.act(async () =>
     root!.render(
-      <ToggleGroup multiple aria-label="Formats" defaultValue={pressed}>
+      <ToggleGroup
+        multiple={multiple}
+        aria-label="Formats"
+        defaultValue={pressed}
+      >
         <Toggle
           value="bold"
           onPressedChange={(next, details) => {
@@ -77,4 +82,16 @@ test("an agent's setValue tells each toggle it changes, and applies when none ca
     pressed: ["Bold", "Italic"],
   })
   expect(heard).toEqual([["italic", true]])
+})
+
+test("in a single-select group, an agent's toggle runs the pressed toggle's own onPressedChange, which cancels it", async () => {
+  const heard: [string, boolean][] = []
+  expect(await run(["bold"], "toggle", "italic", heard, false)).toEqual({
+    ok: false,
+    pressed: ["Bold"],
+  })
+  expect(heard).toEqual([
+    ["italic", true],
+    ["bold", false],
+  ])
 })

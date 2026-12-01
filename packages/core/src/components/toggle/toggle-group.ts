@@ -189,6 +189,11 @@ function nextValue(
   return inOrder(pressed ? [...others, key] : others, order)
 }
 
+const changedKeys = (value: readonly string[], next: readonly string[]) => [
+  ...next.filter((key) => !value.includes(key)),
+  ...value.filter((key) => !next.includes(key)),
+]
+
 function toggleGroupApiBody(
   context: PrimitiveContext<ToggleGroupInternalOptions, State, string>
 ) {
@@ -313,22 +318,34 @@ function toggleGroupApiBody(
       const next = store.get().multiple
         ? inOrder([...new Set(value)], order)
         : value.slice(0, 1)
-      const changed = [
-        ...next.filter((key) => !current.includes(key)),
-        ...current.filter((key) => !next.includes(key)),
-      ]
       return (
-        heard(changed, (key) => next.includes(key), { reason, event }) &&
-        change("value", next, { reason, event })
+        heard(changedKeys(current, next), (key) => next.includes(key), {
+          reason,
+          event,
+        }) && change("value", next, { reason, event })
       )
     },
     isPressed,
     // A value none of the toggles on the page has is one a person can't press.
-    toggle: (value: string, details: ToggleGroupChangeOptions = {}) =>
-      (isPressed(value) || !ordered().length || !!items.get(value)) &&
-      allows(value, !isPressed(value)) &&
-      heard([value], () => !isPressed(value), details) &&
-      press(value, !isPressed(value), details),
+    toggle(value: string, details: ToggleGroupChangeOptions = {}) {
+      const pressed = !isPressed(value)
+      if (
+        !(isPressed(value) || !ordered().length || !!items.get(value)) ||
+        !allows(value, pressed)
+      ) {
+        return false
+      }
+      const { value: current, multiple } = store.get()
+      const order = ordered().map((item) => item.key)
+      const next = nextValue(current, value, pressed, { multiple, order })
+      return (
+        heard(
+          changedKeys(current, next),
+          (key) => next.includes(key),
+          details
+        ) && press(value, pressed, details)
+      )
+    },
     focus(value?: string) {
       if (value !== undefined) {
         items.get(value)?.el.focus()
