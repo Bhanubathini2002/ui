@@ -200,7 +200,8 @@ function textFieldAdapter(field: TextField) {
 
   const emit = (change: EditorChange) =>
     listeners.forEach((listener) => listener(change))
-  const focused = () => field.ownerDocument.activeElement === field
+  const focused = () =>
+    (field.getRootNode() as Document | ShadowRoot).activeElement === field
 
   // During a composition the text from before it stays, so compositionend
   // reports the whole commit: Chrome fires no input after it.
