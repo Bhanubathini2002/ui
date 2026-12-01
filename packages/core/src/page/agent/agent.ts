@@ -187,6 +187,7 @@ const internalOf = (instance: PrimitiveInstance) =>
         allowCustomValue?: () => boolean
         options?: () => { emptyItems?: unknown }
         isBranch?: (key: string) => boolean
+        items?: () => { element?: Element; disabled?: boolean }[]
       }
     }
   ).internal
@@ -2416,7 +2417,7 @@ function createAgent(
     ) {
       action = "press"
     }
-    let refuseBlocked: ((asked?: boolean) => void) | undefined
+    let refuseBlocked: (() => void) | undefined
     let run: () => unknown
     let press: Awaited<ReturnType<typeof pressing>> | undefined
     if (action === "press") {
@@ -2887,30 +2888,46 @@ function createAgent(
           multiple?: boolean
           deselectable?: boolean
         }
-        if (
-          action === "setValue" &&
-          entry.component === "toggle" &&
-          held.length > 0 &&
-          chosen.length === 0 &&
-          group.multiple === false &&
-          group.deselectable === false
-        ) {
-          throw new Error(
-            `${entry.label ?? entry.component} (${entry.ref}) keeps one toggle pressed. Choose another instead.`
-          )
-        }
-        // Read again once `allow` answers, since an item can turn disabled while the person decides.
-        refuseBlocked = (asked = false) => {
+        // Read after `allow` answers, since an item can turn disabled while the person decides.
+        refuseBlocked = () => {
           const disabled = new Set([
             ...(whileOpen ?? []),
             ...disabledItems(entry, instance),
           ])
+          // Reject independently of the held selection, or the refusal reveals it.
+          if (
+            entry.secret &&
+            action === "setValue" &&
+            /^(toggle|checkbox)$/.test(entry.component) &&
+            (disabled.size > 0 ||
+              internalOf(instance)
+                ?.items?.()
+                .some(
+                  (item) =>
+                    item.disabled ||
+                    (item.element && isDisabledElement(item.element))
+                ))
+          ) {
+            throw new Error(
+              `${entry.label ?? entry.component} (${entry.ref}) is private and has disabled items, so its selection can't be replaced.`
+            )
+          }
+          if (
+            action === "setValue" &&
+            entry.component === "toggle" &&
+            (entry.secret || held.length > 0) &&
+            chosen.length === 0 &&
+            group.multiple === false &&
+            group.deselectable === false
+          ) {
+            throw new Error(
+              `${entry.label ?? entry.component} (${entry.ref}) keeps one toggle pressed. Choose another instead.`
+            )
+          }
           // A person can't release a disabled toggle or checkbox that's on either, except
-          // by pressing another in a toggle group that holds one. A secret group's choices
-          // aren't the agent's to probe, so it hears of them only once `allow` agrees.
+          // by pressing another in a toggle group that holds one.
           const released =
             action === "setValue" &&
-            (asked || !entry.secret) &&
             /^(toggle|checkbox)$/.test(entry.component) &&
             Array.isArray(value) &&
             !(group.multiple === false && chosen.length > 0)
@@ -2936,7 +2953,6 @@ function createAgent(
             `"${label}" in ${entry.label ?? entry.component} (${entry.ref}) is disabled now.`
           )
         }
-        refuseBlocked()
         // A command the query or page hides has no element, so none of its marks.
         const hidden = runsCommand
           ? chosen.find(
@@ -3000,7 +3016,7 @@ function createAgent(
       ) {
         throw new Error(`${entry.component} ${entry.ref} is disabled now.`)
       }
-      refuseBlocked?.(true)
+      refuseBlocked?.()
     } catch (refused) {
       // A popup the press opened to find its button closes again, as it was.
       if (press?.opened) {

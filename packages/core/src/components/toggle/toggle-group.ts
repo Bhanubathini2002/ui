@@ -319,6 +319,12 @@ function toggleGroupApiBody(
       inToolbar: () => scope() !== own,
       // Each toggle is its own instance, so the agent bridge reads a toggle's marks here.
       elementOf: (key: string) => items.get(key)?.el,
+      items: () =>
+        ordered().map((item) => ({
+          value: item.key,
+          element: item.el,
+          disabled: item.disabled(),
+        })),
       // A toggle joins by its value, and the roving group by a key of its own,
       // which stays unique in a toolbar that holds several groups.
       register(
