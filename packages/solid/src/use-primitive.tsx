@@ -245,31 +245,42 @@ function readPart<T>(
 }
 
 // A store changes an object option in place, like `draft.crop.x = 0.3`, and
-// hands on the same object, so only its fields say the options changed.
-function storeFields(options: Record<string, unknown>) {
-  let fields: unknown[] | undefined
-  for (const key in options) {
-    const value = options[key] as Record<string | symbol, unknown>
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      !Array.isArray(value) &&
-      value[$PROXY]
-    ) {
-      for (const field in value) {
-        ;(fields ??= []).push(value[field])
+// hands on the same object. Its fields are read here, which tracks them, and a
+// change hands on a copy, so what reads the option sees a new value.
+function createStoreObjects() {
+  const seen: Record<
+    string,
+    { from: object; fields: unknown[]; handed: object }
+  > = {}
+  return <Options extends Record<string, unknown>>(options: Options) => {
+    let swapped: Record<string, unknown> | undefined
+    for (const key in options) {
+      const value = options[key] as Record<string | symbol, unknown>
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        Array.isArray(value) ||
+        !value[$PROXY]
+      ) {
+        continue
+      }
+      const fields = Object.values(value)
+      const last = seen[key]
+      if (!last || last.from !== value) {
+        seen[key] = { from: value, fields, handed: value }
+        continue
+      }
+      if (!sameValue(last.fields, fields)) {
+        last.fields = fields
+        last.handed = { ...value }
+      }
+      if (last.handed !== value) {
+        ;(swapped ??= { ...options })[key] = last.handed
       }
     }
+    return (swapped ?? options) as Options
   }
-  return fields
 }
-
-const sameFields = (a: unknown[] | undefined, b: unknown[] | undefined) =>
-  a === b ||
-  (!!a &&
-    !!b &&
-    a.length === b.length &&
-    a.every((value, index) => Object.is(value, b[index])))
 
 // Records with the same values, so a memo that builds a new but equal one
 // keeps its readers from running again.
@@ -879,17 +890,21 @@ function usePrimitive<P extends Primitive>(
   // Made without tracking, the options and what the primitive's first state
   // calls, like an `itemToLabel` that reads a signal: the effect below keeps
   // the options fresh.
+  const storeObjects = createStoreObjects()
   let initial: ReturnType<typeof snapshot> | undefined = untrack(() =>
-    snapshot({ ...options(), id })
+    storeObjects(snapshot({ ...options(), id }))
   )
   const instance = untrack(() => primitive(initial)) as ReturnType<P>
   // Leaving the page settles a pending controller `open()` and detaches the controller.
   onCleanup(() => instance.destroy())
   // The options, made again only when a prop changes to another value.
-  const current = createMemo(() => snapshot({ ...options(), id }), {
-    equals: sameRecord,
-    name: "options",
-  })
+  const current = createMemo(
+    () => storeObjects(snapshot({ ...options(), id })),
+    {
+      equals: sameRecord,
+      name: "options",
+    }
+  )
   // The instance's state reads what the props deliver, like a controlled
   // `open`, from here: a read sees it in the same flush as the app's own
   // signals, before the effect below hands it over.
@@ -962,15 +977,11 @@ function usePrimitive<P extends Primitive>(
     slots: primitive.slots as
       Record<string, Record<string, unknown>> | undefined,
   })
-  const fields = createMemo(() => storeFields(current()), {
-    equals: sameFields,
-    name: "store fields",
-  })
   // Keeps callbacks fresh and hands the options to the instance, for its
   // own listeners, from the first change after the ones it was made with.
   // Untracked, since the instance reads a store's items as it takes a new list.
   createEffect(
-    () => (fields(), current()),
+    current,
     (next) => {
       const made = initial
       initial = undefined

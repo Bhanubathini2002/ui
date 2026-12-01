@@ -5,6 +5,7 @@ import { imageCropper } from "@ui-sdk/core/image-cropper"
 import { render } from "@solidjs/web"
 import { createStore, flush } from "solid-js"
 import { afterEach, expect, test } from "vitest"
+import { ImageCropper } from "../src/image-cropper"
 import { usePrimitive } from "../src/use-primitive"
 
 let dispose: (() => void) | undefined
@@ -38,4 +39,29 @@ test("a crop changed in place reaches the cropper", () => {
   })
   flush()
   expect(shown()).toBe(0.3)
+})
+
+test("a part's state shows a crop changed in place", () => {
+  const [state, setState] = createStore({
+    crop: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
+  })
+  dispose = render(
+    () => (
+      <ImageCropper
+        src="a.png"
+        crop={state.crop}
+        class={(cropper) => `x-${cropper.crop.x}`}
+      />
+    ),
+    document.body.appendChild(document.createElement("div"))
+  )
+  flush()
+  const root = document.querySelector('[data-slot="image-cropper"]')!
+  expect(root.className).toBe("x-0.1")
+
+  setState((draft) => {
+    draft.crop.x = 0.3
+  })
+  flush()
+  expect(root.className).toBe("x-0.3")
 })
